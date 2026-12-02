@@ -1,4 +1,4 @@
-package dao;
+package model.dao;
 
 import java.math.BigDecimal;
 import java.sql.Connection;

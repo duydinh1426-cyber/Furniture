@@ -3,9 +3,9 @@ package bo;
 import java.util.List;
 import java.util.Objects;
 
-import dao.CategoryDAO;
 import exception.BusinessException;
 import model.bean.Category;
+import model.dao.CategoryDAO;
 import util.ValidationUtil;
 
 public class CategoryBO {

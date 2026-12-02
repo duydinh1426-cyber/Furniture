@@ -3,11 +3,11 @@ package bo;
 import java.util.List;
 import java.util.Objects;
 
-import dao.UserDAO;
 import exception.BusinessException;
 import model.bean.User;
 import model.constraint.Role;
 import model.constraint.UserStatus;
+import model.dao.UserDAO;
 import model.dto.RegisterForm;
 import model.dto.SessionUser;
 import util.PasswordUtil;

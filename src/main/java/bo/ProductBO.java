@@ -3,11 +3,11 @@ package bo;
 import java.util.List;
 import java.util.Objects;
 
-import dao.CategoryDAO;
-import dao.ProductDAO;
 import exception.BusinessException;
 import model.bean.Category;
 import model.bean.Product;
+import model.dao.CategoryDAO;
+import model.dao.ProductDAO;
 import model.dto.PageResult;
 import model.dto.ProductFilter;
 

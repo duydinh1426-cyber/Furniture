@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import dao.CartDAO;
-import dao.ProductDAO;
 import exception.BusinessException;
 import model.bean.Cart;
 import model.bean.CartDetail;
 import model.bean.Product;
+import model.dao.CartDAO;
+import model.dao.ProductDAO;
 import model.dto.CartItemDTO;
 
 public class CartBO {

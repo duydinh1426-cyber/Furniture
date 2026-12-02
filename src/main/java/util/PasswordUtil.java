@@ -2,7 +2,6 @@ package util;
 
 import org.mindrot.jbcrypt.BCrypt;
 
-/** Bọc thư viện BCrypt (org.mindrot:jbcrypt) để nơi khác không phụ thuộc trực tiếp. */
 public final class PasswordUtil {
 
     private static final int LOG_ROUNDS = 12;

@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpSession;
 import model.constraint.Role;
 import model.dto.SessionUser;
 
-/** Đọc/ghi thông tin đăng nhập trong session; gom tên key về một chỗ. */
 public final class SessionUtil {
 
     public static final String CURRENT_USER = "currentUser";
