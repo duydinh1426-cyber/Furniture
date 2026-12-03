@@ -44,7 +44,7 @@
             <section class="card">
                 <h2>Đơn hàng của bạn</h2>
                 <c:forEach items="${items}" var="item">
-                    <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e9eeea;padding:10px 0">
+                    <div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #efeae4;padding:10px 0">
                         <span><c:out value="${item.productName}"/> × <c:out value="${item.quantity}"/></span>
                         <strong><fmt:formatNumber value="${item.subtotal}" pattern="#,##0"/> ₫</strong>
                     </div>

@@ -17,6 +17,6 @@ public class DBConnection {
     }
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection("jdbc:mysql://localhost:3307/furniture_shop", "root", "");
+        return DriverManager.getConnection("jdbc:mysql://localhost:3306/furniture_shop", "root", "");
     }
 }
