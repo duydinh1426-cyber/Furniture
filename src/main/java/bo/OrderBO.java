@@ -5,10 +5,8 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import exception.BusinessException;
-import exception.DataAccessException;
 import model.bean.Cart;
 import model.bean.Order;
 import model.bean.OrderDetail;
@@ -35,17 +33,19 @@ public class OrderBO {
     }
 
     public OrderBO(OrderDAO orderDAO, CartDAO cartDAO, ProductDAO productDAO) {
-        this.orderDAO = Objects.requireNonNull(orderDAO, "orderDAO must not be null");
-        this.cartDAO = Objects.requireNonNull(cartDAO, "cartDAO must not be null");
-        this.productDAO = Objects.requireNonNull(productDAO, "productDAO must not be null");
+        this.orderDAO = orderDAO;
+        this.cartDAO = cartDAO;
+        this.productDAO = productDAO;
     }
 
     public int checkout(int userId, CheckoutForm form) throws BusinessException {
         if (form == null) {
             throw new BusinessException("form", "Thông tin thanh toán không hợp lệ.");
         }
-        Cart cart = cartDAO.findByUserId(userId)
-                .orElseThrow(() -> new BusinessException("Giỏ hàng trống."));
+        Cart cart = cartDAO.findByUserId(userId);
+        if (cart == null) {
+            throw new BusinessException("Giỏ hàng trống.");
+        }
         List<CartItemDTO> items = cartDAO.findItems(cart.getCartId());
         if (items.isEmpty()) {
             throw new BusinessException("Giỏ hàng trống.");
@@ -56,22 +56,23 @@ public class OrderBO {
             try {
                 Order order = createOrder(userId, form, items, connection);
                 int orderId = orderDAO.insert(connection, order);
-                orderDAO.insertDetails(connection, orderId, order.getDetails());
-                cartDAO.clear(connection, cart.getCartId());
+                if (orderId == 0 || !orderDAO.insertDetails(connection, orderId, order.getDetails())
+                        || !cartDAO.clear(connection, cart.getCartId())) {
+                    throw new BusinessException("Không thể tạo đơn hàng.");
+                }
                 connection.commit();
                 return orderId;
             } catch (BusinessException e) {
                 rollbackQuietly(connection, e);
                 throw e;
-            } catch (DataAccessException e) {
-                rollbackQuietly(connection, e);
-                throw e;
             } catch (SQLException e) {
                 rollbackQuietly(connection, e);
-                throw new DataAccessException("Unable to complete checkout transaction.", e);
+                e.printStackTrace();
+                throw new BusinessException("Không thể hoàn tất đơn hàng.");
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to open checkout transaction.", e);
+            e.printStackTrace();
+            throw new BusinessException("Không thể mở giao dịch thanh toán.");
         }
     }
 
@@ -89,9 +90,10 @@ public class OrderBO {
     }
 
     public void cancelMyOrder(int userId, int orderId) throws BusinessException {
-        Order order = orderDAO.findById(orderId)
-                .filter(candidate -> candidate.getUserId() == userId)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy đơn hàng."));
+        Order order = orderDAO.findById(orderId);
+        if (order == null || order.getUserId() != userId) {
+            throw new BusinessException("Không tìm thấy đơn hàng.");
+        }
         if (order.getOrderStatus() != OrderStatus.PENDING) {
             throw new BusinessException("Chỉ hủy được đơn hàng đang chờ xử lý.");
         }
@@ -141,9 +143,10 @@ public class OrderBO {
         List<OrderDetail> details = new ArrayList<>(items.size());
 
         for (CartItemDTO item : items) {
-            Product product = productDAO.findById(item.getProductId())
-                    .orElseThrow(() -> new BusinessException(
-                            "Sản phẩm " + item.getProductName() + " không còn kinh doanh."));
+            Product product = productDAO.findById(item.getProductId());
+            if (product == null) {
+                throw new BusinessException("Sản phẩm " + item.getProductName() + " không còn kinh doanh.");
+            }
             if (!"ACTIVE".equals(product.getStatus())) {
                 throw new BusinessException("Sản phẩm " + product.getProductName() + " không còn kinh doanh.");
             }
@@ -197,30 +200,31 @@ public class OrderBO {
             } catch (BusinessException e) {
                 rollbackQuietly(connection, e);
                 throw e;
-            } catch (DataAccessException e) {
-                rollbackQuietly(connection, e);
-                throw e;
             } catch (SQLException e) {
                 rollbackQuietly(connection, e);
-                throw new DataAccessException("Unable to update order transaction.", e);
+                e.printStackTrace();
+                throw new BusinessException("Không thể cập nhật đơn hàng.");
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to open order transaction.", e);
+            e.printStackTrace();
+            throw new BusinessException("Không thể mở giao dịch đơn hàng.");
         }
     }
 
-    private void restoreStock(Connection connection, List<OrderDetail> details) {
+    private void restoreStock(Connection connection, List<OrderDetail> details) throws BusinessException {
         for (OrderDetail detail : details) {
             if (!productDAO.increaseStock(connection, detail.getProductId(), detail.getQuantity())) {
-                throw new DataAccessException(
-                        "Unable to restore stock for product ID " + detail.getProductId() + ".");
+                throw new BusinessException("Không thể hoàn lại tồn kho sản phẩm.");
             }
         }
     }
 
     private Order requireOrder(int orderId) throws BusinessException {
-        return orderDAO.findById(orderId)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy đơn hàng."));
+        Order order = orderDAO.findById(orderId);
+        if (order == null) {
+            throw new BusinessException("Không tìm thấy đơn hàng.");
+        }
+        return order;
     }
 
     private boolean isAllowedTransition(OrderStatus current, OrderStatus next) {

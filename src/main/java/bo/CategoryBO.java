@@ -1,7 +1,6 @@
 package bo;
 
 import java.util.List;
-import java.util.Objects;
 
 import exception.BusinessException;
 import model.bean.Category;
@@ -16,7 +15,7 @@ public class CategoryBO {
     }
 
     public CategoryBO(CategoryDAO categoryDAO) {
-        this.categoryDAO = Objects.requireNonNull(categoryDAO, "categoryDAO must not be null");
+        this.categoryDAO = categoryDAO;
     }
 
     public List<Category> getActive() {
@@ -28,8 +27,11 @@ public class CategoryBO {
     }
 
     public Category getById(int id) throws BusinessException {
-        return categoryDAO.findById(id)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy danh mục."));
+        Category category = categoryDAO.findById(id);
+        if (category == null) {
+            throw new BusinessException("Không tìm thấy danh mục.");
+        }
+        return category;
     }
 
     public void create(String name) throws BusinessException {
@@ -41,7 +43,9 @@ public class CategoryBO {
         Category category = new Category();
         category.setCategoryName(normalizedName);
         category.setStatus(true);
-        categoryDAO.insert(category);
+        if (categoryDAO.insert(category) == 0) {
+            throw new BusinessException("Không thể tạo danh mục.");
+        }
     }
 
     public void rename(int id, String name) throws BusinessException {

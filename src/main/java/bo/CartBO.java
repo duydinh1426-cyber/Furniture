@@ -2,8 +2,6 @@ package bo;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 import exception.BusinessException;
 import model.bean.Cart;
@@ -22,23 +20,20 @@ public class CartBO {
     }
 
     public CartBO(CartDAO cartDAO, ProductDAO productDAO) {
-        this.cartDAO = Objects.requireNonNull(cartDAO, "cartDAO must not be null");
-        this.productDAO = Objects.requireNonNull(productDAO, "productDAO must not be null");
+        this.cartDAO = cartDAO;
+        this.productDAO = productDAO;
     }
 
     public List<CartItemDTO> getCart(int userId) {
-        return cartDAO.findByUserId(userId)
-                .map(cart -> cartDAO.findItems(cart.getCartId()))
-                .orElseGet(List::of);
+        Cart cart = cartDAO.findByUserId(userId);
+        return cart == null ? List.of() : cartDAO.findItems(cart.getCartId());
     }
 
     public void addToCart(int userId, int productId, int quantity) throws BusinessException {
         requirePositiveQuantity(quantity);
         Product product = getActiveProduct(productId);
-        Optional<Cart> cart = cartDAO.findByUserId(userId);
-        CartDetail current = cart
-                .flatMap(existing -> cartDAO.findItem(existing.getCartId(), productId))
-                .orElse(null);
+        Cart cart = cartDAO.findByUserId(userId);
+        CartDetail current = cart == null ? null : cartDAO.findItem(cart.getCartId(), productId);
         int newQuantity = quantity;
         if (current != null) {
             try {
@@ -48,7 +43,10 @@ public class CartBO {
             }
         }
         ensureAvailable(product, newQuantity);
-        int cartId = cart.map(Cart::getCartId).orElseGet(() -> cartDAO.create(userId));
+        int cartId = cart == null ? cartDAO.create(userId) : cart.getCartId();
+        if (cartId == 0) {
+            throw new BusinessException("Không thể tạo giỏ hàng.");
+        }
 
         if (current == null) {
             if (!cartDAO.insertItem(cartId, productId, quantity)) {
@@ -61,9 +59,11 @@ public class CartBO {
 
     public void updateQuantity(int userId, int productId, int quantity) throws BusinessException {
         requirePositiveQuantity(quantity);
-        Cart cart = cartDAO.findByUserId(userId)
-                .orElseThrow(() -> new BusinessException("Giỏ hàng không tồn tại."));
-        if (cartDAO.findItem(cart.getCartId(), productId).isEmpty()) {
+        Cart cart = cartDAO.findByUserId(userId);
+        if (cart == null) {
+            throw new BusinessException("Giỏ hàng không tồn tại.");
+        }
+        if (cartDAO.findItem(cart.getCartId(), productId) == null) {
             throw new BusinessException("Sản phẩm không có trong giỏ hàng.");
         }
         Product product = getActiveProduct(productId);
@@ -74,36 +74,31 @@ public class CartBO {
     }
 
     public void remove(int userId, int productId) throws BusinessException {
-        Cart cart = cartDAO.findByUserId(userId)
-                .orElseThrow(() -> new BusinessException("Giỏ hàng không tồn tại."));
+        Cart cart = cartDAO.findByUserId(userId);
+        if (cart == null) {
+            throw new BusinessException("Giỏ hàng không tồn tại.");
+        }
         if (!cartDAO.deleteItem(cart.getCartId(), productId)) {
             throw new BusinessException("Sản phẩm không có trong giỏ hàng.");
         }
     }
 
     public BigDecimal calcTotal(List<CartItemDTO> items) {
-        Objects.requireNonNull(items, "items must not be null");
         BigDecimal total = BigDecimal.ZERO;
         for (CartItemDTO item : items) {
-            Objects.requireNonNull(item, "cart item must not be null");
-            if (item.getPrice() == null || item.getQuantity() <= 0) {
-                throw new IllegalArgumentException("Cart item price and quantity must be valid.");
-            }
             total = total.add(item.getSubtotal());
         }
         return total;
     }
 
     public int countItems(int userId) {
-        return cartDAO.findByUserId(userId)
-                .map(cart -> cartDAO.countItems(cart.getCartId()))
-                .orElse(0);
+        Cart cart = cartDAO.findByUserId(userId);
+        return cart == null ? 0 : cartDAO.countItems(cart.getCartId());
     }
 
     private Product getActiveProduct(int productId) throws BusinessException {
-        Product product = productDAO.findById(productId)
-                .orElseThrow(() -> new BusinessException("Sản phẩm không tồn tại hoặc không còn kinh doanh."));
-        if (!"ACTIVE".equals(product.getStatus())) {
+        Product product = productDAO.findById(productId);
+        if (product == null || !"ACTIVE".equals(product.getStatus())) {
             throw new BusinessException("Sản phẩm không tồn tại hoặc không còn kinh doanh.");
         }
         return product;

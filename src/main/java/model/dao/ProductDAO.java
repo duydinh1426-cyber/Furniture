@@ -8,10 +8,7 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
-import exception.DataAccessException;
 import model.bean.Product;
 import model.dto.ProductFilter;
 import util.DBConnection;
@@ -22,16 +19,17 @@ public class ProductDAO {
                     + "p.price, p.stock_quantity, p.status, p.created_at, c.category_name "
                     + "FROM products p JOIN categories c ON c.category_id = p.category_id";
 
-    public Optional<Product> findById(int id) {
+    public Product findById(int id) {
         String sql = PRODUCT_SELECT + " WHERE p.product_id = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapProduct(resultSet)) : Optional.empty();
+                return resultSet.next() ? mapProduct(resultSet) : null;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to find product by ID.", e);
+            e.printStackTrace();
+            return null;
         }
     }
 
@@ -50,12 +48,12 @@ public class ProductDAO {
             }
             return products;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve latest products.", e);
+            e.printStackTrace();
+            return products;
         }
     }
 
     public List<Product> search(ProductFilter filter) {
-        Objects.requireNonNull(filter, "filter must not be null");
         validatePage(filter.getPage(), filter.getSize());
         List<Object> parameters = new ArrayList<>();
         String whereClause = buildActiveFilterClause(filter, parameters);
@@ -74,12 +72,12 @@ public class ProductDAO {
             }
             return products;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to search active products.", e);
+            e.printStackTrace();
+            return products;
         }
     }
 
     public long count(ProductFilter filter) {
-        Objects.requireNonNull(filter, "filter must not be null");
         List<Object> parameters = new ArrayList<>();
         String whereClause = buildActiveFilterClause(filter, parameters);
         String sql = "SELECT COUNT(*) FROM products p" + whereClause;
@@ -88,12 +86,13 @@ public class ProductDAO {
             bindParameters(statement, parameters);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
-                    throw new DataAccessException("Counting active products returned no result.");
+                    return 0;
                 }
                 return resultSet.getLong(1);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to count active products.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
@@ -116,7 +115,8 @@ public class ProductDAO {
             }
             return products;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve products for administration.", e);
+            e.printStackTrace();
+            return products;
         }
     }
 
@@ -129,17 +129,17 @@ public class ProductDAO {
             bindParameters(statement, parameters);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
-                    throw new DataAccessException("Counting products returned no result.");
+                    return 0;
                 }
                 return resultSet.getLong(1);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to count products for administration.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
     public int insert(Product product) {
-        Objects.requireNonNull(product, "product must not be null");
         validateProductStatus(product.getStatus());
         String sql = "INSERT INTO products "
                 + "(category_id, product_name, description, image_url, price, stock_quantity, status) "
@@ -148,23 +148,23 @@ public class ProductDAO {
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bindProduct(statement, product);
             if (statement.executeUpdate() != 1) {
-                throw new DataAccessException("Inserting product did not create exactly one row.");
+                return 0;
             }
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
-                    throw new DataAccessException("Inserting product did not return a generated ID.");
+                    return 0;
                 }
                 int id = keys.getInt(1);
                 product.setProductId(id);
                 return id;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to insert product.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
     public boolean update(Product product) {
-        Objects.requireNonNull(product, "product must not be null");
         validateProductStatus(product.getStatus());
         String sql = "UPDATE products SET category_id = ?, product_name = ?, description = ?, "
                 + "image_url = ?, price = ?, stock_quantity = ?, status = ? WHERE product_id = ?";
@@ -174,7 +174,8 @@ public class ProductDAO {
             statement.setInt(8, product.getProductId());
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to update product.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -187,12 +188,12 @@ public class ProductDAO {
             statement.setInt(2, id);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to update product status.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
     public boolean decreaseStock(Connection connection, int productId, int quantity) {
-        Objects.requireNonNull(connection, "connection must not be null");
         requirePositive(quantity, "quantity");
         String sql = "UPDATE products SET stock_quantity = stock_quantity - ? "
                 + "WHERE product_id = ? AND stock_quantity >= ?";
@@ -202,12 +203,12 @@ public class ProductDAO {
             statement.setInt(3, quantity);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to decrease product stock.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
     public boolean increaseStock(Connection connection, int productId, int quantity) {
-        Objects.requireNonNull(connection, "connection must not be null");
         requirePositive(quantity, "quantity");
         String sql = "UPDATE products SET stock_quantity = stock_quantity + ? WHERE product_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -215,7 +216,8 @@ public class ProductDAO {
             statement.setInt(2, productId);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to increase product stock.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -307,11 +309,7 @@ public class ProductDAO {
     }
 
     private long pageOffset(int page, int size) {
-        try {
-            return Math.multiplyExact((long) page - 1, size);
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("Page offset is too large.", e);
-        }
+        return (long) (page - 1) * size;
     }
 
     private void requirePositive(int value, String name) {

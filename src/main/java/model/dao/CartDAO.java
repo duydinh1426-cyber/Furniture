@@ -7,26 +7,24 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
-import exception.DataAccessException;
 import model.bean.Cart;
 import model.bean.CartDetail;
 import model.dto.CartItemDTO;
 import util.DBConnection;
 
 public class CartDAO {
-    public Optional<Cart> findByUserId(int userId) {
+    public Cart findByUserId(int userId) {
         String sql = "SELECT cart_id, user_id, created_at, updated_at FROM carts WHERE user_id = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, userId);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapCart(resultSet)) : Optional.empty();
+                return resultSet.next() ? mapCart(resultSet) : null;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to find cart by user ID.", e);
+            e.printStackTrace();
+            return null;
         }
     }
 
@@ -35,17 +33,16 @@ public class CartDAO {
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setInt(1, userId);
-            if (statement.executeUpdate() != 1) {
-                throw new DataAccessException("Creating cart did not create exactly one row.");
-            }
+            statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
-                    throw new DataAccessException("Creating cart did not return a generated ID.");
+                    return 0;
                 }
                 return keys.getInt(1);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create cart.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
@@ -72,11 +69,12 @@ public class CartDAO {
             }
             return items;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve cart items.", e);
+            e.printStackTrace();
+            return items;
         }
     }
 
-    public Optional<CartDetail> findItem(int cartId, int productId) {
+    public CartDetail findItem(int cartId, int productId) {
         String sql = "SELECT cart_detail_id, cart_id, product_id, quantity "
                 + "FROM cartdetails WHERE cart_id = ? AND product_id = ?";
         try (Connection connection = DBConnection.getConnection();
@@ -84,15 +82,15 @@ public class CartDAO {
             statement.setInt(1, cartId);
             statement.setInt(2, productId);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapCartDetail(resultSet)) : Optional.empty();
+                return resultSet.next() ? mapCartDetail(resultSet) : null;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to find cart item.", e);
+            e.printStackTrace();
+            return null;
         }
     }
 
     public boolean insertItem(int cartId, int productId, int quantity) {
-        requirePositive(quantity, "quantity");
         String sql = "INSERT INTO cartdetails (cart_id, product_id, quantity) VALUES (?, ?, ?)";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -101,12 +99,12 @@ public class CartDAO {
             statement.setInt(3, quantity);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to insert cart item.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
     public boolean updateQuantity(int cartId, int productId, int quantity) {
-        requirePositive(quantity, "quantity");
         String sql = "UPDATE cartdetails SET quantity = ? WHERE cart_id = ? AND product_id = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -115,7 +113,8 @@ public class CartDAO {
             statement.setInt(3, productId);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to update cart item quantity.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -127,19 +126,20 @@ public class CartDAO {
             statement.setInt(2, productId);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to delete cart item.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
     public boolean clear(Connection connection, int cartId) {
-        Objects.requireNonNull(connection, "connection must not be null");
         String sql = "DELETE FROM cartdetails WHERE cart_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, cartId);
             statement.executeUpdate();
             return true;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to clear cart.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -150,16 +150,13 @@ public class CartDAO {
             statement.setInt(1, cartId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
-                    throw new DataAccessException("Counting cart items returned no result.");
+                    return 0;
                 }
-                try {
-                    return Math.toIntExact(resultSet.getLong(1));
-                } catch (ArithmeticException e) {
-                    throw new DataAccessException("Cart item quantity exceeds the supported integer range.", e);
-                }
+                return (int) resultSet.getLong(1);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to count cart items.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
@@ -183,11 +180,5 @@ public class CartDAO {
         detail.setProductId(resultSet.getInt("product_id"));
         detail.setQuantity(resultSet.getInt("quantity"));
         return detail;
-    }
-
-    private void requirePositive(int value, String name) {
-        if (value <= 0) {
-            throw new IllegalArgumentException(name + " must be greater than zero.");
-        }
     }
 }

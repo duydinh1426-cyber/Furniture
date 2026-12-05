@@ -8,11 +8,6 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-
-import exception.DataAccessException;
-
-import java.util.Objects;
 
 import model.bean.User;
 import model.constraint.Role;
@@ -23,29 +18,31 @@ public class UserDAO {
     private static final String SELECT_COLUMNS =
             "user_id, full_name, email, password, role, status, created_at";
 
-    public Optional<User> findByEmail(String email) {
+    public User findByEmail(String email) {
         String sql = "SELECT " + SELECT_COLUMNS + " FROM users WHERE email = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, email);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapUser(resultSet)) : Optional.empty();
+                return resultSet.next() ? mapUser(resultSet) : null;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to find user by email.", e);
+            e.printStackTrace();
+            return null;
         }
     }
 
-    public Optional<User> findById(int id) {
+    public User findById(int id) {
         String sql = "SELECT " + SELECT_COLUMNS + " FROM users WHERE user_id = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapUser(resultSet)) : Optional.empty();
+                return resultSet.next() ? mapUser(resultSet) : null;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to find user by ID.", e);
+            e.printStackTrace();
+            return null;
         }
     }
 
@@ -58,12 +55,12 @@ public class UserDAO {
                 return resultSet.next();
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to check whether email exists.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
     public int insert(User user) {
-        Objects.requireNonNull(user, "user must not be null");
         String sql = "INSERT INTO users (full_name, email, password, role, status) "
                 + "VALUES (?, ?, ?, ?, ?)";
         try (Connection connection = DBConnection.getConnection();
@@ -71,21 +68,22 @@ public class UserDAO {
             statement.setString(1, user.getFullName());
             statement.setString(2, user.getEmail());
             statement.setString(3, user.getPassword());
-            statement.setString(4, requiredRole(user.getRole()).name());
-            statement.setString(5, requiredUserStatus(user.getStatus()).name());
+            statement.setString(4, user.getRole().name());
+            statement.setString(5, user.getStatus().name());
             if (statement.executeUpdate() != 1) {
-                throw new DataAccessException("Inserting user did not create exactly one row.");
+                return 0;
             }
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
-                    throw new DataAccessException("Inserting user did not return a generated ID.");
+                    return 0;
                 }
                 int id = keys.getInt(1);
                 user.setUserId(id);
                 return id;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to insert user.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
@@ -100,7 +98,8 @@ public class UserDAO {
             }
             return users;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve users.", e);
+            e.printStackTrace();
+            return users;
         }
     }
 
@@ -108,11 +107,12 @@ public class UserDAO {
         String sql = "UPDATE users SET status = ? WHERE user_id = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, requiredUserStatus(status).name());
+            statement.setString(1, status.name());
             statement.setInt(2, userId);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to update user status.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -124,7 +124,8 @@ public class UserDAO {
             statement.setInt(2, userId);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to update user profile.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -134,28 +135,11 @@ public class UserDAO {
         user.setFullName(resultSet.getString("full_name"));
         user.setEmail(resultSet.getString("email"));
         user.setPassword(resultSet.getString("password"));
-        try {
-            user.setRole(Role.valueOf(resultSet.getString("role")));
-            user.setStatus(UserStatus.valueOf(resultSet.getString("status")));
-        } catch (IllegalArgumentException | NullPointerException e) {
-            throw new DataAccessException("Database contains an unknown user role or status.", e);
-        }
+        user.setRole(Role.valueOf(resultSet.getString("role")));
+        user.setStatus(UserStatus.valueOf(resultSet.getString("status")));
         Timestamp createdAt = resultSet.getTimestamp("created_at");
         user.setCreatedAt(createdAt == null ? null : createdAt.toLocalDateTime());
         return user;
     }
 
-    private Role requiredRole(Role role) {
-        if (role == null) {
-            throw new IllegalArgumentException("User role must not be null.");
-        }
-        return role;
-    }
-
-    private UserStatus requiredUserStatus(UserStatus status) {
-        if (status == null) {
-            throw new IllegalArgumentException("User status must not be null.");
-        }
-        return status;
-    }
 }

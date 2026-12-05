@@ -1,7 +1,6 @@
 package bo;
 
 import java.util.List;
-import java.util.Objects;
 
 import exception.BusinessException;
 import model.bean.Category;
@@ -22,8 +21,8 @@ public class ProductBO {
     }
 
     public ProductBO(ProductDAO productDAO, CategoryDAO categoryDAO) {
-        this.productDAO = Objects.requireNonNull(productDAO, "productDAO must not be null");
-        this.categoryDAO = Objects.requireNonNull(categoryDAO, "categoryDAO must not be null");
+        this.productDAO = productDAO;
+        this.categoryDAO = categoryDAO;
     }
 
     public List<Product> getLatest(int limit) throws BusinessException {
@@ -47,9 +46,8 @@ public class ProductBO {
     }
 
     public Product getDetail(int id) throws BusinessException {
-        Product product = productDAO.findById(id)
-                .orElseThrow(() -> new BusinessException("Sản phẩm không tồn tại hoặc không còn kinh doanh."));
-        if (!"ACTIVE".equals(product.getStatus())) {
+        Product product = productDAO.findById(id);
+        if (product == null || !"ACTIVE".equals(product.getStatus())) {
             throw new BusinessException("Sản phẩm không tồn tại hoặc không còn kinh doanh.");
         }
         return product;
@@ -66,8 +64,11 @@ public class ProductBO {
     }
 
     public Product getForEdit(int id) throws BusinessException {
-        return productDAO.findById(id)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm."));
+        Product product = productDAO.findById(id);
+        if (product == null) {
+            throw new BusinessException("Không tìm thấy sản phẩm.");
+        }
+        return product;
     }
 
     public int create(Product product) throws BusinessException {
@@ -79,15 +80,21 @@ public class ProductBO {
             product.setStatus("ACTIVE");
         }
         validateProductStatus(product.getStatus());
-        return productDAO.insert(product);
+        int productId = productDAO.insert(product);
+        if (productId == 0) {
+            throw new BusinessException("Không thể tạo sản phẩm.");
+        }
+        return productId;
     }
 
     public void update(Product product) throws BusinessException {
         if (product == null) {
             throw new BusinessException("product", "Thông tin sản phẩm không hợp lệ.");
         }
-        Product existing = productDAO.findById(product.getProductId())
-                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm."));
+        Product existing = productDAO.findById(product.getProductId());
+        if (existing == null) {
+            throw new BusinessException("Không tìm thấy sản phẩm.");
+        }
         requireActiveCategory(product.getCategoryId());
         if (product.getStatus() == null) {
             product.setStatus(existing.getStatus());
@@ -99,8 +106,10 @@ public class ProductBO {
     }
 
     public void hide(int id) throws BusinessException {
-        Product product = productDAO.findById(id)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy sản phẩm."));
+        Product product = productDAO.findById(id);
+        if (product == null) {
+            throw new BusinessException("Không tìm thấy sản phẩm.");
+        }
         if ("INACTIVE".equals(product.getStatus())) {
             return;
         }
@@ -110,9 +119,8 @@ public class ProductBO {
     }
 
     private void requireActiveCategory(int categoryId) throws BusinessException {
-        Category category = categoryDAO.findById(categoryId)
-                .orElseThrow(() -> new BusinessException("categoryId", "Danh mục không tồn tại hoặc đã bị ẩn."));
-        if (!category.isStatus()) {
+        Category category = categoryDAO.findById(categoryId);
+        if (category == null || !category.isStatus()) {
             throw new BusinessException("categoryId", "Danh mục không tồn tại hoặc đã bị ẩn.");
         }
     }

@@ -9,10 +9,7 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
-import exception.DataAccessException;
 import model.bean.Order;
 import model.bean.OrderDetail;
 import model.constraint.OrderStatus;
@@ -26,9 +23,6 @@ public class OrderDAO {
                     + "note, total_amount, order_status, created_at";
 
     public int insert(Connection connection, Order order) {
-        Objects.requireNonNull(connection, "connection must not be null");
-        Objects.requireNonNull(order, "order must not be null");
-        OrderStatus status = requiredOrderStatus(order.getOrderStatus());
         String sql = "INSERT INTO orders "
                 + "(user_id, receiver_name, receiver_phone, shipping_address, note, total_amount, order_status) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -39,35 +33,31 @@ public class OrderDAO {
             statement.setString(4, order.getShippingAddress());
             statement.setString(5, order.getNote());
             statement.setBigDecimal(6, order.getTotalAmount());
-            statement.setString(7, status.name());
-            if (statement.executeUpdate() != 1) {
-                throw new DataAccessException("Inserting order did not create exactly one row.");
-            }
+            statement.setString(7, order.getOrderStatus().name());
+            statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
-                    throw new DataAccessException("Inserting order did not return a generated ID.");
+                    return 0;
                 }
                 int id = keys.getInt(1);
                 order.setOrderId(id);
                 return id;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to insert order.", e);
+            e.printStackTrace();
+            return 0;
         }
     }
 
-    public void insertDetails(Connection connection, int orderId, List<OrderDetail> details) {
-        Objects.requireNonNull(connection, "connection must not be null");
-        Objects.requireNonNull(details, "details must not be null");
+    public boolean insertDetails(Connection connection, int orderId, List<OrderDetail> details) {
         if (details.isEmpty()) {
-            return;
+            return true;
         }
         String sql = "INSERT INTO orderdetails "
                 + "(order_id, product_id, product_name, unit_price, quantity, subtotal) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             for (OrderDetail detail : details) {
-                Objects.requireNonNull(detail, "order detail must not be null");
                 statement.setInt(1, orderId);
                 statement.setInt(2, detail.getProductId());
                 statement.setString(3, detail.getProductName());
@@ -76,14 +66,11 @@ public class OrderDAO {
                 statement.setBigDecimal(6, detail.getSubtotal());
                 statement.addBatch();
             }
-            int[] updateCounts = statement.executeBatch();
-            for (int updateCount : updateCounts) {
-                if (updateCount == Statement.EXECUTE_FAILED) {
-                    throw new DataAccessException("One or more order details could not be inserted.");
-                }
-            }
+            statement.executeBatch();
+            return true;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to insert order details.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -101,20 +88,22 @@ public class OrderDAO {
             }
             return orders;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve orders for user.", e);
+            e.printStackTrace();
+            return orders;
         }
     }
 
-    public Optional<Order> findById(int orderId) {
+    public Order findById(int orderId) {
         String sql = "SELECT " + ORDER_COLUMNS + " FROM orders WHERE order_id = ?";
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, orderId);
             try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.of(mapOrder(resultSet)) : Optional.empty();
+                return resultSet.next() ? mapOrder(resultSet) : null;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to find order by ID.", e);
+            e.printStackTrace();
+            return null;
         }
     }
 
@@ -133,29 +122,31 @@ public class OrderDAO {
             }
             return details;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve order details.", e);
+            e.printStackTrace();
+            return details;
         }
     }
 
     public PageResult<Order> findAll(OrderStatus status, int page, int size) {
-        validatePage(page, size);
         String filter = status == null ? "" : " WHERE order_status = ?";
         String countSql = "SELECT COUNT(*) FROM orders" + filter;
         String selectSql = "SELECT " + ORDER_COLUMNS + " FROM orders" + filter
                 + " ORDER BY created_at DESC, order_id DESC LIMIT ? OFFSET ?";
         PageResult<Order> pageResult = new PageResult<>();
         List<Order> orders = new ArrayList<>();
+        pageResult.setItems(orders);
+        pageResult.setPage(page);
+        pageResult.setSize(size);
         try (Connection connection = DBConnection.getConnection()) {
-            long totalItems;
+            long totalItems = 0;
             try (PreparedStatement countStatement = connection.prepareStatement(countSql)) {
                 if (status != null) {
                     countStatement.setString(1, status.name());
                 }
                 try (ResultSet resultSet = countStatement.executeQuery()) {
-                    if (!resultSet.next()) {
-                        throw new DataAccessException("Counting orders returned no result.");
+                    if (resultSet.next()) {
+                        totalItems = resultSet.getLong(1);
                     }
-                    totalItems = resultSet.getLong(1);
                 }
             }
 
@@ -172,25 +163,23 @@ public class OrderDAO {
                     }
                 }
             }
-            pageResult.setItems(orders);
-            pageResult.setPage(page);
-            pageResult.setSize(size);
             pageResult.setTotalItems(totalItems);
             return pageResult;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve orders for administration.", e);
+            e.printStackTrace();
+            return pageResult;
         }
     }
 
     public boolean updateStatus(Connection connection, int orderId, OrderStatus status) {
-        Objects.requireNonNull(connection, "connection must not be null");
         String sql = "UPDATE orders SET order_status = ? WHERE order_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, requiredOrderStatus(status).name());
+            statement.setString(1, status.name());
             statement.setInt(2, orderId);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to update order status.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -199,15 +188,15 @@ public class OrderDAO {
             int orderId,
             OrderStatus expectedStatus,
             OrderStatus newStatus) {
-        Objects.requireNonNull(connection, "connection must not be null");
         String sql = "UPDATE orders SET order_status = ? WHERE order_id = ? AND order_status = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, requiredOrderStatus(newStatus).name());
+            statement.setString(1, newStatus.name());
             statement.setInt(2, orderId);
-            statement.setString(3, requiredOrderStatus(expectedStatus).name());
+            statement.setString(3, expectedStatus.name());
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to transition order status.", e);
+            e.printStackTrace();
+            return false;
         }
     }
 
@@ -222,10 +211,10 @@ public class OrderDAO {
             statement.setString(1, OrderStatus.PENDING.name());
             statement.setString(2, OrderStatus.COMPLETED.name());
             try (ResultSet resultSet = statement.executeQuery()) {
-                if (!resultSet.next()) {
-                    throw new DataAccessException("Retrieving dashboard statistics returned no result.");
-                }
                 DashboardStats stats = new DashboardStats();
+                if (!resultSet.next()) {
+                    return stats;
+                }
                 stats.setTotalUsers(resultSet.getLong("total_users"));
                 stats.setTotalProducts(resultSet.getLong("total_products"));
                 stats.setPendingOrders(resultSet.getLong("pending_orders"));
@@ -234,7 +223,8 @@ public class OrderDAO {
                 return stats;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to retrieve dashboard statistics.", e);
+            e.printStackTrace();
+            return new DashboardStats();
         }
     }
 
@@ -247,12 +237,7 @@ public class OrderDAO {
         order.setShippingAddress(resultSet.getString("shipping_address"));
         order.setNote(resultSet.getString("note"));
         order.setTotalAmount(resultSet.getBigDecimal("total_amount"));
-        try {
-            String status = resultSet.getString("order_status");
-            order.setOrderStatus(status == null ? null : OrderStatus.valueOf(status));
-        } catch (IllegalArgumentException e) {
-            throw new DataAccessException("Database contains an unknown order status.", e);
-        }
+        order.setOrderStatus(OrderStatus.valueOf(resultSet.getString("order_status")));
         Timestamp createdAt = resultSet.getTimestamp("created_at");
         order.setCreatedAt(createdAt == null ? null : createdAt.toLocalDateTime());
         return order;
@@ -270,27 +255,7 @@ public class OrderDAO {
         return detail;
     }
 
-    private OrderStatus requiredOrderStatus(OrderStatus status) {
-        if (status == null) {
-            throw new IllegalArgumentException("Order status must not be null.");
-        }
-        return status;
-    }
-
-    private void validatePage(int page, int size) {
-        if (page < 1) {
-            throw new IllegalArgumentException("Page must be greater than or equal to 1.");
-        }
-        if (size <= 0) {
-            throw new IllegalArgumentException("Size must be greater than zero.");
-        }
-    }
-
     private long pageOffset(int page, int size) {
-        try {
-            return Math.multiplyExact((long) page - 1, size);
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("Page offset is too large.", e);
-        }
+        return (long) (page - 1) * size;
     }
 }
