@@ -10,7 +10,6 @@ smtp.password=your-new-app-password
 smtp.from=your-email@gmail.com
 ```
 
-`.gitignore` đã loại file `smtp.properties` khỏi Git; chỉ file mẫu được commit. Với Gmail, bật xác minh 2 bước và dùng App Password mới thay cho mật khẩu đăng nhập. Không commit file cấu hình thật hoặc chia sẻ mật khẩu qua chat.
-Sau khi tạo file, refresh project và publish/restart Tomcat để WTP đưa cấu hình vào ứng dụng.
+Với Gmail, bật xác minh 2 bước và dùng App Password mới thay cho mật khẩu đăng nhập. `smtp.properties` chứa thông tin đăng nhập: không commit hoặc chia sẻ file này. Sau khi cập nhật cấu hình, refresh project và publish/restart Tomcat để WTP đưa cấu hình vào ứng dụng.
 
 OTP có 6 chữ số, hết hạn sau 5 phút và tối đa 5 lần nhập. Không cần thêm cột hoặc bảng OTP vào database.
