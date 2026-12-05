@@ -3,7 +3,6 @@ package controller.pub;
 import java.io.IOException;
 import java.util.Map;
 
-import bo.UserBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -11,9 +10,9 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import model.bo.UserBO;
 import model.constraint.Role;
 import model.dto.SessionUser;
-import util.RequestUtil;
 import util.SessionUtil;
 import validator.UserValidator;
 
@@ -33,8 +32,8 @@ public class LoginServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String email = RequestUtil.getString(request, "email");
-        String password = RequestUtil.getString(request, "password");
+        String email = getString(request, "email");
+        String password = getString(request, "password");
         Map<String, String> errors = UserValidator.validateLogin(email, password);
         if (!errors.isEmpty()) {
             request.setAttribute("errors", errors);

@@ -2,7 +2,6 @@ package controller.pub;
 
 import java.io.IOException;
 
-import bo.ProductBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -10,7 +9,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.Product;
-import util.RequestUtil;
+import model.bo.ProductBO;
 
 @WebServlet("/product")
 public class ProductDetailServlet extends BaseServlet {
@@ -21,7 +20,7 @@ public class ProductDetailServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        int productId = RequestUtil.getInt(request, "id", 0);
+        int productId = getInt(request, "id", 0);
         if (productId <= 0) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;

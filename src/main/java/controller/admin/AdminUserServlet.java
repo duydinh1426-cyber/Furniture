@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 
-import bo.UserBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -12,10 +11,9 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.User;
+import model.bo.UserBO;
 import model.constraint.UserStatus;
 import model.dto.SessionUser;
-import util.FlashUtil;
-import util.RequestUtil;
 import util.SessionUtil;
 
 @WebServlet(urlPatterns = {"/admin/users", "/admin/users/status"})
@@ -47,7 +45,7 @@ public class AdminUserServlet extends BaseServlet {
         }
 
         SessionUser actor = SessionUtil.getCurrentUser(request.getSession(false));
-        int targetUserId = RequestUtil.getInt(request, "userId", 0);
+        int targetUserId = getInt(request, "userId", 0);
         UserStatus status = parseStatus(request.getParameter("status"));
         if (actor == null || targetUserId <= 0 || status == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -59,9 +57,9 @@ public class AdminUserServlet extends BaseServlet {
                 throw new BusinessException("Không thể khóa tài khoản đang đăng nhập.");
             }
             userBO.changeStatus(targetUserId, status);
-            FlashUtil.set(request.getSession(true), "Đã cập nhật trạng thái tài khoản.");
+            setFlashMessage(request, "Đã cập nhật trạng thái tài khoản.");
         } catch (BusinessException e) {
-            FlashUtil.set(request.getSession(true), e.getMessage());
+            setFlashMessage(request, e.getMessage());
         }
         redirect(request, response, "/admin/users");
     }

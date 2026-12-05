@@ -2,7 +2,6 @@ package controller.user;
 
 import java.io.IOException;
 
-import bo.UserBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -10,9 +9,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.User;
+import model.bo.UserBO;
 import model.dto.SessionUser;
-import util.FlashUtil;
-import util.RequestUtil;
 import util.SessionUtil;
 
 @WebServlet("/profile")
@@ -45,10 +43,10 @@ public class ProfileServlet extends BaseServlet {
             return;
         }
         try {
-            String fullName = RequestUtil.getString(request, "fullName");
+            String fullName = getString(request, "fullName");
             userBO.updateProfile(currentUser.getUserId(), fullName);
             currentUser.setFullName(fullName.trim());
-            FlashUtil.set(request.getSession(true), "Đã cập nhật thông tin cá nhân.");
+            setFlashMessage(request, "Đã cập nhật thông tin cá nhân.");
             redirect(request, response, "/profile");
         } catch (BusinessException e) {
             try {

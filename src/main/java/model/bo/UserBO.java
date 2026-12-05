@@ -1,4 +1,4 @@
-package bo;
+package model.bo;
 
 import java.util.List;
 
@@ -7,10 +7,8 @@ import model.bean.User;
 import model.constraint.Role;
 import model.constraint.UserStatus;
 import model.dao.UserDAO;
-import model.dto.RegisterForm;
 import model.dto.SessionUser;
 import util.PasswordUtil;
-import util.ValidationUtil;
 
 public class UserBO {
     private final UserDAO userDAO;
@@ -23,21 +21,17 @@ public class UserBO {
         this.userDAO = userDAO;
     }
 
-    public User register(RegisterForm form) throws BusinessException {
-        if (form == null) {
-            throw new BusinessException("form", "Thông tin đăng ký không hợp lệ.");
-        }
-        String email = form.getEmail().trim();
+    public User register(User user) throws BusinessException {
+        String email = user.getEmail().trim();
         if (userDAO.existsByEmail(email)) {
             throw new BusinessException("email", "Email đã được sử dụng.");
         }
 
-        User user = new User();
-        user.setFullName(form.getFullName().trim());
+        user.setFullName(user.getFullName().trim());
         user.setEmail(email);
         try {
-            user.setPassword(PasswordUtil.hash(form.getPassword()));
-        } catch (IllegalArgumentException | NullPointerException e) {
+            user.setPassword(PasswordUtil.hash(user.getPassword()));
+        } catch (IllegalArgumentException e) {
             throw new BusinessException("password", "Mật khẩu không hợp lệ.");
         }
         user.setRole(Role.USER);
@@ -51,7 +45,7 @@ public class UserBO {
     }
 
     public SessionUser login(String email, String rawPassword) throws BusinessException {
-        if (ValidationUtil.isBlank(email) || ValidationUtil.isBlank(rawPassword)) {
+        if (email == null || email.isBlank() || rawPassword == null || rawPassword.isBlank()) {
             throw new BusinessException("Sai email hoặc mật khẩu.");
         }
         User user = userDAO.findByEmail(email.trim());
@@ -107,11 +101,11 @@ public class UserBO {
     }
 
     public void updateProfile(int userId, String fullName) throws BusinessException {
-        if (ValidationUtil.isBlank(fullName)) {
+        if (fullName == null || fullName.isBlank()) {
             throw new BusinessException("fullName", "Vui lòng nhập họ tên.");
         }
         String normalizedName = fullName.trim();
-        if (!ValidationUtil.maxLength(normalizedName, 100)) {
+        if (normalizedName.length() > 100) {
             throw new BusinessException("fullName", "Họ tên không được vượt quá 100 ký tự.");
         }
         if (userDAO.findById(userId) == null) {

@@ -5,8 +5,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
-import bo.CartBO;
-import bo.OrderBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -14,11 +12,11 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import model.bean.Order;
+import model.bo.CartBO;
+import model.bo.OrderBO;
 import model.dto.CartItemDTO;
-import model.dto.CheckoutForm;
 import model.dto.SessionUser;
-import util.FlashUtil;
-import util.RequestUtil;
 import util.SessionUtil;
 import validator.CheckoutValidator;
 
@@ -37,7 +35,7 @@ public class CheckoutServlet extends BaseServlet {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
-        CheckoutForm form = new CheckoutForm();
+        Order form = new Order();
         form.setReceiverName(user.getFullName());
         showCheckout(request, response, user.getUserId(), form, Map.of(), null);
     }
@@ -51,7 +49,7 @@ public class CheckoutServlet extends BaseServlet {
             return;
         }
 
-        CheckoutForm form = readForm(request);
+        Order form = readForm(request);
         Map<String, String> errors = CheckoutValidator.validate(form);
         if (!errors.isEmpty()) {
             showCheckout(request, response, user.getUserId(), form, errors, null);
@@ -62,19 +60,19 @@ public class CheckoutServlet extends BaseServlet {
             int orderId = orderBO.checkout(user.getUserId(), form);
             HttpSession session = request.getSession();
             session.setAttribute("cartCount", 0);
-            FlashUtil.set(session, "Đặt hàng thành công.");
+            session.setAttribute("flashMessage", "Đặt hàng thành công.");
             redirect(request, response, "/orders/detail?id=" + orderId);
         } catch (BusinessException e) {
             showCheckout(request, response, user.getUserId(), form, Map.of(), e.getMessage());
         }
     }
 
-    private CheckoutForm readForm(HttpServletRequest request) {
-        CheckoutForm form = new CheckoutForm();
-        form.setReceiverName(RequestUtil.getString(request, "receiverName"));
-        form.setReceiverPhone(RequestUtil.getString(request, "receiverPhone"));
-        form.setShippingAddress(RequestUtil.getString(request, "shippingAddress"));
-        form.setNote(RequestUtil.getString(request, "note"));
+    private Order readForm(HttpServletRequest request) {
+        Order form = new Order();
+        form.setReceiverName(getString(request, "receiverName"));
+        form.setReceiverPhone(getString(request, "receiverPhone"));
+        form.setShippingAddress(getString(request, "shippingAddress"));
+        form.setNote(getString(request, "note"));
         return form;
     }
 
@@ -82,7 +80,7 @@ public class CheckoutServlet extends BaseServlet {
             HttpServletRequest request,
             HttpServletResponse response,
             int userId,
-            CheckoutForm form,
+            Order form,
             Map<String, String> errors,
             String error) throws ServletException, IOException {
         List<CartItemDTO> items = cartBO.getCart(userId);

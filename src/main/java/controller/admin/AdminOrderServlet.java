@@ -3,7 +3,6 @@ package controller.admin;
 import java.io.IOException;
 import java.util.Locale;
 
-import bo.OrderBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -11,10 +10,9 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.Order;
+import model.bo.OrderBO;
 import model.constraint.OrderStatus;
 import model.dto.PageResult;
-import util.FlashUtil;
-import util.RequestUtil;
 
 @WebServlet(urlPatterns = {
         "/admin/orders",
@@ -45,7 +43,7 @@ public class AdminOrderServlet extends BaseServlet {
             response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
             return;
         }
-        int orderId = RequestUtil.getInt(request, "id", 0);
+        int orderId = getInt(request, "id", 0);
         OrderStatus nextStatus = parseStatus(request.getParameter("nextStatus"));
         if (orderId <= 0 || nextStatus == null) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -54,9 +52,9 @@ public class AdminOrderServlet extends BaseServlet {
 
         try {
             orderBO.updateStatus(orderId, nextStatus);
-            FlashUtil.set(request.getSession(true), "Đã cập nhật trạng thái đơn hàng.");
+            setFlashMessage(request, "Đã cập nhật trạng thái đơn hàng.");
         } catch (BusinessException e) {
-            FlashUtil.set(request.getSession(true), e.getMessage());
+            setFlashMessage(request, e.getMessage());
         }
         redirect(request, response, "/admin/orders/detail?id=" + orderId);
     }
@@ -70,7 +68,7 @@ public class AdminOrderServlet extends BaseServlet {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        int page = RequestUtil.getPage(request);
+        int page = getPage(request);
         PageResult<Order> result;
         try {
             result = orderBO.getAllOrders(status, page);
@@ -88,7 +86,7 @@ public class AdminOrderServlet extends BaseServlet {
 
     private void showDetail(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        int orderId = RequestUtil.getInt(request, "id", 0);
+        int orderId = getInt(request, "id", 0);
         if (orderId <= 0) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;

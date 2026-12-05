@@ -2,12 +2,12 @@ package controller.admin;
 
 import java.io.IOException;
 
-import bo.OrderBO;
 import controller.BaseServlet;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import model.bo.OrderBO;
 
 @WebServlet("/admin/dashboard")
 public class AdminDashboardServlet extends BaseServlet {

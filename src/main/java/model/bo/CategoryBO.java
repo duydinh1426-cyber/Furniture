@@ -1,11 +1,10 @@
-package bo;
+package model.bo;
 
 import java.util.List;
 
 import exception.BusinessException;
 import model.bean.Category;
 import model.dao.CategoryDAO;
-import util.ValidationUtil;
 
 public class CategoryBO {
     private final CategoryDAO categoryDAO;
@@ -72,11 +71,11 @@ public class CategoryBO {
     }
 
     private String normalizeName(String name) throws BusinessException {
-        if (ValidationUtil.isBlank(name)) {
+        if (name == null || name.isBlank()) {
             throw new BusinessException("categoryName", "Vui lòng nhập tên danh mục.");
         }
         String normalizedName = name.trim();
-        if (!ValidationUtil.maxLength(normalizedName, 100)) {
+        if (normalizedName.length() > 100) {
             throw new BusinessException("categoryName", "Tên danh mục không được vượt quá 100 ký tự.");
         }
         return normalizedName;

@@ -4,15 +4,13 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import bo.CategoryBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import util.FlashUtil;
-import util.RequestUtil;
+import model.bo.CategoryBO;
 
 @WebServlet(urlPatterns = {
         "/admin/categories",
@@ -46,15 +44,15 @@ public class AdminCategoryServlet extends BaseServlet {
 
     private void save(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String name = RequestUtil.getString(request, "name");
-        int categoryId = RequestUtil.getInt(request, "id", 0);
+        String name = getString(request, "name");
+        int categoryId = getInt(request, "id", 0);
         try {
             if (categoryId > 0) {
                 categoryBO.rename(categoryId, name);
             } else {
                 categoryBO.create(name);
             }
-            FlashUtil.set(request.getSession(true), "Đã lưu danh mục.");
+            setFlashMessage(request, "Đã lưu danh mục.");
             redirect(request, response, "/admin/categories");
         } catch (BusinessException e) {
             Map<String, String> errors = new LinkedHashMap<>();
@@ -70,16 +68,16 @@ public class AdminCategoryServlet extends BaseServlet {
     }
 
     private void toggle(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        int categoryId = RequestUtil.getInt(request, "id", 0);
+        int categoryId = getInt(request, "id", 0);
         if (categoryId <= 0) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
         try {
             categoryBO.toggleStatus(categoryId);
-            FlashUtil.set(request.getSession(true), "Đã cập nhật trạng thái danh mục.");
+            setFlashMessage(request, "Đã cập nhật trạng thái danh mục.");
         } catch (BusinessException e) {
-            FlashUtil.set(request.getSession(true), e.getMessage());
+            setFlashMessage(request, e.getMessage());
         }
         redirect(request, response, "/admin/categories");
     }

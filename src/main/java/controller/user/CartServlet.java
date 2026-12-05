@@ -3,17 +3,15 @@ package controller.user;
 import java.io.IOException;
 import java.util.List;
 
-import bo.CartBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import model.bo.CartBO;
 import model.dto.CartItemDTO;
 import model.dto.SessionUser;
-import util.FlashUtil;
-import util.RequestUtil;
 import util.SessionUtil;
 
 @WebServlet(urlPatterns = {"/cart", "/cart/add", "/cart/update", "/cart/remove"})
@@ -51,13 +49,13 @@ public class CartServlet extends BaseServlet {
             return;
         }
 
-        int productId = RequestUtil.getInt(request, "productId", 0);
+        int productId = getInt(request, "productId", 0);
         try {
             switch (request.getServletPath()) {
                 case "/cart/add" ->
-                    cartBO.addToCart(user.getUserId(), productId, RequestUtil.getInt(request, "quantity", 0));
+                    cartBO.addToCart(user.getUserId(), productId, getInt(request, "quantity", 0));
                 case "/cart/update" ->
-                    cartBO.updateQuantity(user.getUserId(), productId, RequestUtil.getInt(request, "quantity", 0));
+                    cartBO.updateQuantity(user.getUserId(), productId, getInt(request, "quantity", 0));
                 case "/cart/remove" ->
                     cartBO.remove(user.getUserId(), productId);
                 default -> {
@@ -65,10 +63,10 @@ public class CartServlet extends BaseServlet {
                     return;
                 }
             }
-            FlashUtil.set(request.getSession(true), "Đã cập nhật giỏ hàng.");
+            setFlashMessage(request, "Đã cập nhật giỏ hàng.");
             redirect(request, response, "/cart");
         } catch (BusinessException e) {
-            FlashUtil.set(request.getSession(true), e.getMessage());
+            setFlashMessage(request, e.getMessage());
             redirect(request, response, "/cart");
         }
     }

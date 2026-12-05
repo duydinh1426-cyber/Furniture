@@ -1,4 +1,4 @@
-package bo;
+package model.bo;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -16,7 +16,6 @@ import model.dao.CartDAO;
 import model.dao.OrderDAO;
 import model.dao.ProductDAO;
 import model.dto.CartItemDTO;
-import model.dto.CheckoutForm;
 import model.dto.DashboardStats;
 import model.dto.PageResult;
 import util.DBConnection;
@@ -38,7 +37,7 @@ public class OrderBO {
         this.productDAO = productDAO;
     }
 
-    public int checkout(int userId, CheckoutForm form) throws BusinessException {
+    public int checkout(int userId, Order form) throws BusinessException {
         if (form == null) {
             throw new BusinessException("form", "Thông tin thanh toán không hợp lệ.");
         }
@@ -136,7 +135,7 @@ public class OrderBO {
 
     private Order createOrder(
             int userId,
-            CheckoutForm form,
+            Order form,
             List<CartItemDTO> items,
             Connection connection) throws BusinessException {
         BigDecimal total = BigDecimal.ZERO;

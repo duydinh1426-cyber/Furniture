@@ -64,6 +64,13 @@ public final class ProductImageStorage {
         if (!image.startsWith(directory)) {
             throw new IllegalArgumentException("Invalid product image path.");
         }
+        if (!Files.exists(image)) {
+            return Path.of(
+                    System.getProperty("user.home", "."),
+                    "furniture-shop",
+                    "product-images",
+                    fileName).toAbsolutePath().normalize();
+        }
         return image;
     }
 
@@ -132,10 +139,6 @@ public final class ProductImageStorage {
     }
 
     private static Path imageDirectory() {
-        String configuredDirectory = System.getProperty("furniture.upload.dir");
-        Path directory = configuredDirectory == null || configuredDirectory.isBlank()
-                ? Path.of(System.getProperty("user.home", "."), "furniture-shop", "product-images")
-                : Path.of(configuredDirectory);
-        return directory.toAbsolutePath().normalize();
+        return Path.of("src/main/webapp/uploads/products").toAbsolutePath().normalize();
     }
 }

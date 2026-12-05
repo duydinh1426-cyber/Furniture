@@ -2,7 +2,6 @@ package controller.user;
 
 import java.io.IOException;
 
-import bo.OrderBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -10,9 +9,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.Order;
+import model.bo.OrderBO;
 import model.dto.SessionUser;
-import util.FlashUtil;
-import util.RequestUtil;
 import util.SessionUtil;
 
 @WebServlet(urlPatterns = {"/orders", "/orders/detail", "/orders/cancel"})
@@ -42,7 +40,7 @@ public class OrderServlet extends BaseServlet {
             return;
         }
 
-        int orderId = RequestUtil.getInt(request, "id", 0);
+        int orderId = getInt(request, "id", 0);
         if (orderId <= 0) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -69,15 +67,15 @@ public class OrderServlet extends BaseServlet {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
-        int orderId = RequestUtil.getInt(request, "id", 0);
+        int orderId = getInt(request, "id", 0);
         try {
             if (orderId <= 0) {
                 throw new BusinessException("orderId", "Mã đơn hàng không hợp lệ.");
             }
             orderBO.cancelMyOrder(user.getUserId(), orderId);
-            FlashUtil.set(request.getSession(true), "Đã hủy đơn hàng.");
+            setFlashMessage(request, "Đã hủy đơn hàng.");
         } catch (BusinessException e) {
-            FlashUtil.set(request.getSession(true), e.getMessage());
+            setFlashMessage(request, e.getMessage());
         }
         redirect(request, response, "/orders");
     }

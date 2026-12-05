@@ -3,16 +3,14 @@ package controller.pub;
 import java.io.IOException;
 import java.util.Map;
 
-import bo.UserBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import model.dto.RegisterForm;
-import util.FlashUtil;
-import util.RequestUtil;
+import model.bean.User;
+import model.bo.UserBO;
 import validator.UserValidator;
 
 @WebServlet("/register")
@@ -31,8 +29,9 @@ public class RegisterServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        RegisterForm submittedForm = readForm(request);
-        Map<String, String> errors = UserValidator.validateRegister(submittedForm);
+        User submittedForm = readForm(request);
+        String confirmPassword = getString(request, "confirmPassword");
+        Map<String, String> errors = UserValidator.validateRegister(submittedForm, confirmPassword);
         if (!errors.isEmpty()) {
             forwardWithErrors(request, response, safeForm(submittedForm), errors, null);
             return;
@@ -40,7 +39,7 @@ public class RegisterServlet extends BaseServlet {
 
         try {
             userBO.register(submittedForm);
-            FlashUtil.set(request.getSession(true), "Đăng ký thành công. Vui lòng đăng nhập.");
+            setFlashMessage(request, "Đăng ký thành công. Vui lòng đăng nhập.");
             redirect(request, response, "/login");
         } catch (BusinessException e) {
             forwardWithErrors(
@@ -52,17 +51,16 @@ public class RegisterServlet extends BaseServlet {
         }
     }
 
-    private RegisterForm readForm(HttpServletRequest request) {
-        RegisterForm form = new RegisterForm();
-        form.setFullName(RequestUtil.getString(request, "fullName"));
-        form.setEmail(RequestUtil.getString(request, "email"));
-        form.setPassword(RequestUtil.getString(request, "password"));
-        form.setConfirmPassword(RequestUtil.getString(request, "confirmPassword"));
+    private User readForm(HttpServletRequest request) {
+        User form = new User();
+        form.setFullName(getString(request, "fullName"));
+        form.setEmail(getString(request, "email"));
+        form.setPassword(getString(request, "password"));
         return form;
     }
 
-    private RegisterForm safeForm(RegisterForm submittedForm) {
-        RegisterForm form = new RegisterForm();
+    private User safeForm(User submittedForm) {
+        User form = new User();
         form.setFullName(submittedForm.getFullName());
         form.setEmail(submittedForm.getEmail());
         return form;
@@ -71,7 +69,7 @@ public class RegisterServlet extends BaseServlet {
     private void forwardWithErrors(
             HttpServletRequest request,
             HttpServletResponse response,
-            RegisterForm form,
+            User form,
             Map<String, String> errors,
             String error) throws ServletException, IOException {
         request.setAttribute("form", form);

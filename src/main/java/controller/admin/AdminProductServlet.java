@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import bo.CategoryBO;
-import bo.ProductBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import exception.ImageUploadException;
@@ -16,10 +14,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.Part;
 import model.bean.Product;
+import model.bo.CategoryBO;
+import model.bo.ProductBO;
 import model.dto.PageResult;
-import util.FlashUtil;
 import util.ProductImageStorage;
-import util.RequestUtil;
 import validator.ProductValidator;
 
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)
@@ -63,8 +61,8 @@ public class AdminProductServlet extends BaseServlet {
 
     private void showList(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        String keyword = RequestUtil.getString(request, "keyword");
-        int page = RequestUtil.getPage(request);
+        String keyword = getString(request, "keyword");
+        int page = getPage(request);
         PageResult<Product> result;
         try {
             result = productBO.getForAdmin(keyword, page);
@@ -80,7 +78,7 @@ public class AdminProductServlet extends BaseServlet {
 
     private void showEditForm(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        int productId = RequestUtil.getInt(request, "id", 0);
+        int productId = getInt(request, "id", 0);
         if (productId <= 0) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
@@ -104,9 +102,9 @@ public class AdminProductServlet extends BaseServlet {
         boolean hasNewImage = imagePart != null && imagePart.getSize() > 0;
         Map<String, String> errors = new LinkedHashMap<>();
         Product product = readProduct(request, errors);
-        int productId = RequestUtil.getInt(request, "id", 0);
+        int productId = getInt(request, "id", 0);
         if (productId <= 0) {
-            productId = RequestUtil.getInt(request, "productId", 0);
+            productId = getInt(request, "productId", 0);
         }
 
         if (productId > 0) {
@@ -136,7 +134,7 @@ public class AdminProductServlet extends BaseServlet {
             } else {
                 productBO.create(product);
             }
-            FlashUtil.set(request.getSession(true), "Đã lưu sản phẩm.");
+            setFlashMessage(request, "Đã lưu sản phẩm.");
             redirect(request, response, "/admin/products");
         } catch (ImageUploadException e) {
             errors.put("imageUrl", e.getMessage());
@@ -159,26 +157,22 @@ public class AdminProductServlet extends BaseServlet {
 
     private Product readProduct(HttpServletRequest request, Map<String, String> errors) {
         Product product = new Product();
-        int productId = RequestUtil.getInt(request, "id", 0);
+        int productId = getInt(request, "id", 0);
         if (productId <= 0) {
-            productId = RequestUtil.getInt(request, "productId", 0);
+            productId = getInt(request, "productId", 0);
         }
         product.setProductId(productId);
-        product.setProductName(RequestUtil.getString(request, "productName"));
-        product.setCategoryId(RequestUtil.getInt(request, "categoryId", 0));
-        product.setDescription(RequestUtil.getString(request, "description"));
-        String status = RequestUtil.getString(request, "status");
+        product.setProductName(getString(request, "productName"));
+        product.setCategoryId(getInt(request, "categoryId", 0));
+        product.setDescription(getString(request, "description"));
+        String status = getString(request, "status");
         if (!status.isEmpty()) {
             product.setStatus(status);
         }
 
-        try {
-            product.setPrice(RequestUtil.getBigDecimal(request, "price"));
-        } catch (IllegalArgumentException e) {
-            errors.put("price", "Giá sản phẩm phải là số hợp lệ.");
-        }
+        product.setPrice(getBigDecimal(request, "price"));
 
-        String stockQuantity = RequestUtil.getString(request, "stockQuantity");
+        String stockQuantity = getString(request, "stockQuantity");
         if (stockQuantity.isEmpty()) {
             errors.put("stockQuantity", "Vui lòng nhập số lượng tồn kho.");
             product.setStockQuantity(-1);
@@ -194,16 +188,16 @@ public class AdminProductServlet extends BaseServlet {
     }
 
     private void hide(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        int productId = RequestUtil.getInt(request, "id", 0);
+        int productId = getInt(request, "id", 0);
         if (productId <= 0) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
         try {
             productBO.hide(productId);
-            FlashUtil.set(request.getSession(true), "Đã ẩn sản phẩm.");
+            setFlashMessage(request, "Đã ẩn sản phẩm.");
         } catch (BusinessException e) {
-            FlashUtil.set(request.getSession(true), e.getMessage());
+            setFlashMessage(request, e.getMessage());
         }
         redirect(request, response, "/admin/products");
     }

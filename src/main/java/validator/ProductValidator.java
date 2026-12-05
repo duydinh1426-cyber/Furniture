@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import model.bean.Product;
-import util.ValidationUtil;
 
 public final class ProductValidator {
     private static final int MAX_TEXT_BYTES = 65_535;
@@ -22,9 +21,9 @@ public final class ProductValidator {
         }
 
         String productName = product.getProductName();
-        if (ValidationUtil.isBlank(productName)) {
+        if (productName == null || productName.isBlank()) {
             errors.put("productName", "Vui lòng nhập tên sản phẩm.");
-        } else if (!ValidationUtil.maxLength(productName, 150)) {
+        } else if (productName.length() > 150) {
             errors.put("productName", "Tên sản phẩm không được vượt quá 150 ký tự.");
         }
 
@@ -49,7 +48,7 @@ public final class ProductValidator {
         }
 
         String imageUrl = product.getImageUrl();
-        if (!ValidationUtil.maxLength(imageUrl, 500)) {
+        if (imageUrl != null && imageUrl.length() > 500) {
             errors.put("imageUrl", "Đường dẫn hình ảnh không được vượt quá 500 ký tự.");
         }
         return errors;

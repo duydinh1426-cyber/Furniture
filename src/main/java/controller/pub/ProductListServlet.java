@@ -3,7 +3,6 @@ package controller.pub;
 import java.io.IOException;
 import java.math.BigDecimal;
 
-import bo.ProductBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -13,7 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import model.dto.PageResult;
 import model.dto.ProductFilter;
 import model.bean.Product;
-import util.RequestUtil;
+import model.bo.ProductBO;
 
 @WebServlet("/products")
 public class ProductListServlet extends BaseServlet {
@@ -48,11 +47,11 @@ public class ProductListServlet extends BaseServlet {
 
     private ProductFilter readFilter(HttpServletRequest request) {
         ProductFilter filter = new ProductFilter();
-        filter.setKeyword(RequestUtil.getString(request, "keyword"));
-        filter.setPage(RequestUtil.getPage(request));
+        filter.setKeyword(getString(request, "keyword"));
+        filter.setPage(getPage(request));
         filter.setSize(PAGE_SIZE);
 
-        String categoryId = RequestUtil.getString(request, "categoryId");
+        String categoryId = getString(request, "categoryId");
         if (!categoryId.isEmpty()) {
             int parsedCategoryId = Integer.parseInt(categoryId);
             if (parsedCategoryId <= 0) {
@@ -61,8 +60,8 @@ public class ProductListServlet extends BaseServlet {
             filter.setCategoryId(parsedCategoryId);
         }
 
-        BigDecimal minPrice = RequestUtil.getBigDecimal(request, "minPrice");
-        BigDecimal maxPrice = RequestUtil.getBigDecimal(request, "maxPrice");
+        BigDecimal minPrice = getBigDecimal(request, "minPrice");
+        BigDecimal maxPrice = getBigDecimal(request, "maxPrice");
         filter.setMinPrice(minPrice);
         filter.setMaxPrice(maxPrice);
         return filter;

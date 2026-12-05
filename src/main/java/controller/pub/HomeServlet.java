@@ -2,7 +2,6 @@ package controller.pub;
 
 import java.io.IOException;
 
-import bo.ProductBO;
 import controller.BaseServlet;
 import exception.BusinessException;
 import jakarta.servlet.ServletException;
@@ -10,6 +9,8 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.Product;
+import model.bo.ProductBO;
+
 import java.util.List;
 
 @WebServlet("/home")
