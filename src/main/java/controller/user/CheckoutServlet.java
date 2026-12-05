@@ -7,6 +7,7 @@ import java.util.Map;
 
 import controller.BaseServlet;
 import exception.BusinessException;
+import jakarta.mail.MessagingException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +18,7 @@ import model.bo.CartBO;
 import model.bo.OrderBO;
 import model.dto.CartItemDTO;
 import model.dto.SessionUser;
+import util.EmailUtil;
 import util.SessionUtil;
 import validator.CheckoutValidator;
 
@@ -57,11 +59,19 @@ public class CheckoutServlet extends BaseServlet {
         }
 
         try {
-            int orderId = orderBO.checkout(user.getUserId(), form);
+            Order order = orderBO.checkout(user.getUserId(), form);
             HttpSession session = request.getSession();
             session.setAttribute("cartCount", 0);
-            session.setAttribute("flashMessage", "Đặt hàng thành công.");
-            redirect(request, response, "/orders/detail?id=" + orderId);
+            String flashMessage = "Đặt hàng thành công.";
+            try {
+                EmailUtil.sendOrderConfirmation(user.getEmail(), order);
+                flashMessage += " Email xác nhận đã được gửi.";
+            } catch (MessagingException | IllegalStateException e) {
+                e.printStackTrace();
+                flashMessage += " Tuy nhiên, chưa gửi được email xác nhận.";
+            }
+            session.setAttribute("flashMessage", flashMessage);
+            redirect(request, response, "/orders/detail?id=" + order.getOrderId());
         } catch (BusinessException e) {
             showCheckout(request, response, user.getUserId(), form, Map.of(), e.getMessage());
         }

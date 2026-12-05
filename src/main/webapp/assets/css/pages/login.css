@@ -238,6 +238,7 @@ main.container:has(.login-hero) > .alert {
     font-size: 0.82rem;
     color: #2f73b5;
     cursor: pointer;
+    text-decoration: none;
 }
 
 .forgot-link:hover {

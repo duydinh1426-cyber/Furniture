@@ -62,6 +62,24 @@ public final class UserValidator {
         return errors;
     }
 
+    public static Map<String, String> validatePasswordReset(String password, String confirmPassword) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (isBlank(password)) {
+            errors.put("password", "Vui lòng nhập mật khẩu mới.");
+        } else if (password.length() < 6) {
+            errors.put("password", "Mật khẩu phải có ít nhất 6 ký tự.");
+        } else if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            errors.put("password", "Mật khẩu không được vượt quá 72 byte UTF-8.");
+        }
+
+        if (isBlank(confirmPassword)) {
+            errors.put("confirmPassword", "Vui lòng xác nhận mật khẩu.");
+        } else if (!Objects.equals(password, confirmPassword)) {
+            errors.put("confirmPassword", "Mật khẩu xác nhận không khớp.");
+        }
+        return errors;
+    }
+
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

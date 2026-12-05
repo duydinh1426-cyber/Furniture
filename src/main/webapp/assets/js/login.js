@@ -17,18 +17,11 @@
     const capsBadge = document.getElementById('caps-badge');
     const submitBtn = document.getElementById('submit-btn');
     const helperNotice = document.getElementById('helper-notice');
-    const forgotBtn = document.getElementById('forgot-btn');
     const socialBtns = document.querySelectorAll('.social-btn');
 
     function showNotice(message) {
         helperNotice.textContent = message;
         helperNotice.classList.remove('hidden');
-    }
-
-    if (forgotBtn) {
-        forgotBtn.addEventListener('click', function () {
-            showNotice('Tính năng khôi phục mật khẩu hiện chưa được kích hoạt. Vui lòng liên hệ quản trị viên để được hỗ trợ đặt lại mật khẩu.');
-        });
     }
 
     socialBtns.forEach(function (btn) {

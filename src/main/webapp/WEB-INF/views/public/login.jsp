@@ -93,7 +93,7 @@
 
                 <div class="login-forgot-row">
                     <span id="caps-badge" class="caps-badge" aria-live="polite">Caps Lock đang bật</span>
-                    <button type="button" id="forgot-btn" class="forgot-link">Quên mật khẩu?</button>
+                    <a id="forgot-btn" class="forgot-link" href="<c:url value='/forgot-password'/>">Quên mật khẩu?</a>
                 </div>
 
                 <button id="submit-btn" class="login-submit-btn" type="submit">ĐĂNG NHẬP</button>

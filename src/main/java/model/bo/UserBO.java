@@ -44,6 +44,26 @@ public class UserBO {
         return user;
     }
 
+    public boolean emailExists(String email) {
+        return email != null && userDAO.existsByEmail(email.trim());
+    }
+
+    public void resetPassword(String email, String newPassword) throws BusinessException {
+        if (email == null || email.isBlank() || newPassword == null || newPassword.isBlank()) {
+            throw new BusinessException("Thông tin đặt lại mật khẩu không hợp lệ.");
+        }
+
+        String hashedPassword;
+        try {
+            hashedPassword = PasswordUtil.hash(newPassword);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException("password", "Mật khẩu không hợp lệ.");
+        }
+        if (!userDAO.updatePassword(email.trim(), hashedPassword)) {
+            throw new BusinessException("Không thể cập nhật mật khẩu.");
+        }
+    }
+
     public SessionUser login(String email, String rawPassword) throws BusinessException {
         if (email == null || email.isBlank() || rawPassword == null || rawPassword.isBlank()) {
             throw new BusinessException("Sai email hoặc mật khẩu.");

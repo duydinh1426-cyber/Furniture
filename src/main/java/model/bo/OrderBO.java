@@ -37,7 +37,7 @@ public class OrderBO {
         this.productDAO = productDAO;
     }
 
-    public int checkout(int userId, Order form) throws BusinessException {
+    public Order checkout(int userId, Order form) throws BusinessException {
         if (form == null) {
             throw new BusinessException("form", "Thông tin thanh toán không hợp lệ.");
         }
@@ -60,7 +60,7 @@ public class OrderBO {
                     throw new BusinessException("Không thể tạo đơn hàng.");
                 }
                 connection.commit();
-                return orderId;
+                return order;
             } catch (BusinessException e) {
                 rollbackQuietly(connection, e);
                 throw e;
